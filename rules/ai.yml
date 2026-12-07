@@ -1,0 +1,3 @@
+payload:
+  - 'PROCESS-NAME,Antigravity.exe'
+  - 'PROCESS-PATH-REGEX,(?i).*\\Antigravity\\.*\.exe'
