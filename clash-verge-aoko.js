@@ -1,6 +1,7 @@
 const baseURL = "https://raw.githubusercontent.com/lapluis/clash-rules/main/rules";
 const policies = {
-  ai: "🤖 AI Services",
+  ai: "🤖 ChatGPT & Copilot",
+  google: "🌐 Google & Antigravity",
   steam: "🎮 Steam Store & Community",
   netflix: "🎥 NETFLIX",
   spotify: "🎵 Spotify",
@@ -13,7 +14,7 @@ const policies = {
   proxy: "🔰 节点选择",
   reject: "REJECT",
 };
-const order = ["reject", "direct", "ai", "japan", "proxy"];
+const order = ["reject", "direct", "japan", "proxy"];
 
 const regions = [
   { flag: "🇭🇰", name: "🇭🇰 香港节点" },
@@ -26,18 +27,35 @@ const regions = [
   autoName: `${region.flag} 自动选择`,
 }));
 
-function renameAiGroup(config) {
-  const rename = name => name === "🤖 ChatGPT & Copilot" ? policies.ai : name;
-  (config["proxy-groups"] || []).forEach(group => {
-    group.name = rename(group.name);
-    if (Array.isArray(group.proxies)) group.proxies = group.proxies.map(rename);
-    if (group["default-selected"]) group["default-selected"] = rename(group["default-selected"]);
-  });
-  const renameRule = rule => rule.split(",").map(rename).join(",");
-  config.rules = (config.rules || []).map(renameRule);
-  Object.keys(config["sub-rules"] || {}).forEach(name => {
-    config["sub-rules"][name] = config["sub-rules"][name].map(renameRule);
-  });
+function addGoogleGroup(config) {
+  const groups = config["proxy-groups"] || [];
+  const existing = groups.find(group => group.name === policies.google);
+  const remaining = groups.filter(group => group.name !== policies.google);
+  const baseGroup = remaining.find(group => group.name === policies.ai)
+    || remaining.find(group => group.name === policies.proxy);
+  const baseChoices = baseGroup && Array.isArray(baseGroup.proxies)
+    ? baseGroup.proxies
+    : (config.proxies || []).map(node => node.name).filter(Boolean);
+  const existingChoices = existing && Array.isArray(existing.proxies)
+    ? existing.proxies
+    : [];
+  const googleGroup = {
+    ...existing,
+    name: policies.google,
+    type: "select",
+    proxies: [...new Set([policies.proxy, ...existingChoices, ...baseChoices])]
+      .filter(name => name && name !== policies.google),
+  };
+  const aiIndex = remaining.findIndex(group => group.name === policies.ai);
+  const proxyIndex = remaining.findIndex(group => group.name === policies.proxy);
+  const insertIndex = aiIndex !== -1
+    ? aiIndex + 1
+    : (proxyIndex !== -1 ? proxyIndex + 1 : 0);
+  config["proxy-groups"] = [
+    ...remaining.slice(0, insertIndex),
+    googleGroup,
+    ...remaining.slice(insertIndex),
+  ];
 }
 
 function addRegionGroups(config) {
@@ -75,6 +93,7 @@ function addRegionGroups(config) {
   const serviceGroups = new Set([
     policies.proxy,
     policies.ai,
+    policies.google,
     policies.steam,
     policies.netflix,
     policies.spotify,
@@ -110,14 +129,14 @@ function addRegionGroups(config) {
 }
 
 function main(config) {
-  renameAiGroup(config);
+  addGoogleGroup(config);
   addRegionGroups(config);
   const available = new Set([
     "DIRECT", "REJECT",
     ...(config["proxy-groups"] || []).map(p => p.name),
     ...(config.proxies || []).map(p => p.name),
   ]);
-  for (const key of order) {
+  for (const key of [...order, "google"]) {
     if (!available.has(policies[key])) {
       throw new Error(`Custom rules: missing policy ${policies[key]}; edit policies for this device.`);
     }
@@ -135,22 +154,19 @@ function main(config) {
     };
     return `RULE-SET,${name},${policies[key]}`;
   });
-  const remoteAiNames = ["google", "openai"].map(list => {
-    const name = `MetaCubeX-${list}`;
-    config["rule-providers"][name] = {
-      type: "http",
-      behavior: "domain",
-      format: "text",
-      url: `https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/${list}.list`,
-      path: `./rules/${name}.list`,
-      interval: 3600,
-    };
-    return name;
-  });
-  prepend.splice(order.indexOf("ai") + 1, 0,
-    ...remoteAiNames.map(name => `RULE-SET,${name},${policies.ai}`));
+  const remoteGoogleName = "MetaCubeX-google";
+  config["rule-providers"][remoteGoogleName] = {
+    type: "http",
+    behavior: "domain",
+    format: "text",
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/google.list",
+    path: `./rules/${remoteGoogleName}.list`,
+    interval: 3600,
+  };
+  prepend.splice(order.indexOf("direct") + 1, 0,
+    `RULE-SET,${remoteGoogleName},${policies.google}`);
   const existing = (config.rules || []).filter(rule =>
-    !remoteAiNames.some(name => rule.startsWith(`RULE-SET,${name},`)) &&
+    !rule.startsWith(`RULE-SET,${remoteGoogleName},`) &&
     !order.some(key => rule.startsWith(`RULE-SET,lapluis-custom-${key},`))
   );
   config.rules = [...prepend, ...existing];

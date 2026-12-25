@@ -6,16 +6,17 @@
 
 1. 打开 [clash-verge-aoko.js](https://raw.githubusercontent.com/lapluis/clash-rules/refs/heads/main/clash-verge-aoko.js)，复制全部内容。
 2. 在 Clash Verge Rev 的「**订阅**」页面右键目标订阅，打开「**扩展脚本**」，粘贴 JS。如果已有脚本逻辑，需要先合并，避免直接覆盖。
-3. 按订阅中的代理组名称调整脚本顶部 `policies`，保存脚本。日本组由脚本自动创建，详见下方「地区分组」。
+3. 按订阅中的代理组名称调整脚本顶部 `policies`，保存脚本。`🌐 Google & Antigravity` 与地区分组由脚本自动创建，详见下方「地区分组」。
 4. 清空该订阅「编辑规则」中原来的 prepend/append/delete 自定义项。
-5. 重新应用订阅，并在运行时配置中确认出现五个 `lapluis-custom-*` 规则集、`MetaCubeX-google` 和 `MetaCubeX-openai` 两个远程规则集及对应的七条 RULE-SET 规则。首次应用需要能够访问`raw.githubusercontent.com`。
+5. 重新应用订阅，并在运行时配置中确认出现四个 `lapluis-custom-*` 规则集、`MetaCubeX-google` 远程规则集及对应的五条 RULE-SET 规则。首次应用需要能够访问`raw.githubusercontent.com`。
 
 ## 地区分组
 
-脚本根据节点名称开头的旗帜，自动创建香港、日本、韩国、美国、台湾五个手动选择组，并将地区选项加入以下代理组：
+脚本自动创建「🌐 Google & Antigravity」手动选择组（位置紧接「🤖 ChatGPT & Copilot」或「🔰 节点选择」之后），并根据节点名称开头的旗帜，自动创建香港、日本、韩国、美国、台湾五个手动选择组，并将地区选项加入以下代理组：
 
 - 🔰 节点选择
-- 🤖 AI Services
+- 🤖 ChatGPT & Copilot
+- 🌐 Google & Antigravity
 - 🎮 Steam Store & Community
 - 🎥 NETFLIX
 - 🎵 Spotify
@@ -32,7 +33,7 @@
 
 地区分组按香港、日本、韩国、美国、台湾的顺序排列，放在「广告拦截」分组之前；没有该分组时放在末尾。各组保留原有选项；其他组中已有的受管理地区选项会被移除。没有对应节点的地区不会创建手动组或自动子组。
 
-原订阅的「🤖 ChatGPT & Copilot」组会自动重命名为「🤖 AI Services」，相应的代理组选项、默认选项和规则引用也会同步更新。缺少规则所需的代理组时，脚本会明确报错。
+缺少规则所需的代理组时，脚本会明确报错。
 
 ## 策略及顺序
 
@@ -40,13 +41,11 @@
 | --- | --- |
 | reject.yml | REJECT |
 | direct.yml | DIRECT |
-| ai.yml | 🤖 AI Services |
-| 远程 google.list（`MetaCubeX-google`） | 🤖 AI Services |
-| 远程 openai.list（`MetaCubeX-openai`） | 🤖 AI Services |
+| 远程 google.list（`MetaCubeX-google`） | 🌐 Google & Antigravity |
 | japan.yml | 🇯🇵 日本节点 |
 | proxy.yml | 🔰 节点选择 |
 
-Google 全量域名（包括 Gemini / Antigravity、YouTube、Gmail 等）引用 [MetaCubeX 的 google.list](https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/google.list)，ChatGPT / OpenAI 域名引用 [openai.list](https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/openai.list)，对应规则集名为 `MetaCubeX-google`、`MetaCubeX-openai`。两个规则集均使用 `behavior: domain`、`format: text`，每小时自动更新，统一指向「🤖 AI Services」，按 Google、OpenAI 的顺序紧接本地 `ai.yml`。原订阅规则继续保留在自定义规则之后；命中本地 `ai.yml`（如 Antigravity 相关进程）或 Google 全量列表的流量会优先走 AI Services。Google 域名继续由远程列表维护，本地 `ai.yml` 仅维护自定义补充规则。更换为本版脚本需要粘贴并重新应用一次，后续规则文件或远程列表更新无需重新粘贴。
+Google 全量域名（包括 Gemini / Antigravity、YouTube、Gmail 等）引用 [MetaCubeX 的 google.list](https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/google.list)，对应规则集名为 `MetaCubeX-google`（`behavior: domain`、`format: text`，每小时自动更新），指向脚本自动创建的「🌐 Google & Antigravity」分组。原订阅的「🤖 ChatGPT & Copilot」组及订阅自带规则保持原样并保留在自定义规则之后。更换为本版脚本需要粘贴并重新应用一次，后续规则文件或远程列表更新无需重新粘贴。
 
 ## 文档
 
